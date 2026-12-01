@@ -1,0 +1,30 @@
+Matrix A: 49151 x 49151, number of non-zeros = 16691240
+*** ratio of empty 0.037241, ratio of not empty 0.962759
+*** ratio of in cache 0.136088
+** ratio tag access 48 0.116669
+** ratio tag access 16 0.044040
+Matrix B: 49151 x 49151, number of non-zeros = 16691240
+transpose: 0
+I = 49151, K = 49151, J = 49151
+MAC: 6871265149   nnzC: 528476148
+
+***************** SeaCache *******************
+nnzB:16691240  K:49151  J/TJ:64  nzlB:5
+total cycle = 1113031481
+load cycle = 1287379, multiply cycle = 672661126, merge and writeback cycle = 439082976 
+total SRAM cycle = 577412633, total DRAM cycle = 543688792, total PE cycle = 214726999
+DRAM access A during multiply = 77936110, DRAM access B during multiply = 26669917, DRAM access C during multiply = 439082976
+DRAM access A during load = 1287379, DRAM access B during load = 0, DRAM access C during merge and writeback = 439082976
+total DRAM access A = 79223489, total DRAM access B = 26669917, total DRAM access C = 878165952 
+hitrate = 0.988174  
+
+***** event timing *****
+event total cycle = 1044580928
+PE busy = 20.6%, waiting for A = 114.0%, waiting for B = 90.5%, waiting for C = 152.0%, idle at tile barrier = 29.1%
+StallA = 38089677326, StallB = 30235386762, StallC = 50801557192
+delayPrefetch = 429527433980, delayBFetch = 842748100, delayWriteback = 2782807400, delayMultiply = 56027503758
+Per PE Busy: pe0Busy: 26.0%  pe1Busy: 24.7%  pe2Busy: 23.9%  pe3Busy: 23.4%  pe4Busy: 22.9%  pe5Busy: 22.4%  pe6Busy: 22.0%  pe7Busy: 22.0%  pe8Busy: 21.5%  pe9Busy: 21.3%  pe10Busy: 20.9%  pe11Busy: 20.9%  pe12Busy: 20.6%  pe13Busy: 20.5%  pe14Busy: 20.3%  pe15Busy: 20.1%  pe16Busy: 19.8%  pe17Busy: 19.9%  pe18Busy: 19.7%  pe19Busy: 19.6%  pe20Busy: 19.4%  pe21Busy: 19.3%  pe22Busy: 19.2%  pe23Busy: 19.0%  pe24Busy: 18.9%  pe25Busy: 18.7%  pe26Busy: 18.9%  pe27Busy: 18.6%  pe28Busy: 18.4%  pe29Busy: 18.5%  pe30Busy: 18.2%  pe31Busy: 18.2% 
+DRAM channel busy: ch0 = 53.2% ch1 = 53.5% ch2 = 52.9% ch3 = 52.2%
+B fibers: 263989943 hits, 1400919 misses, 1275778 waited for a miss already on its way
+
+Wall-clock runtime: 0:47:29

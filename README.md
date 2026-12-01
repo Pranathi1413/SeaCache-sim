@@ -20,6 +20,21 @@ filter3D command:
 ./scache filter3D filter3D config/config.json
 ```
 
+To run every matrix in `data/` against itself with `config/config.json`, build
+`scache` and run the batch script with Python 3.
+
+```bash
+./run-all-matrices.py experiment-1
+```
+
+The script creates `results/experiment-1/<matrix>.txt` for each matrix and
+refuses to overwrite an existing folder. The last line of each report gives the
+simulator process's elapsed wall-clock time in hours, minutes, and seconds.
+Runs under one second are marked `<1 second`. The script runs up to four matrices
+at once by default. Use `--jobs N` to set the parallelism. If a run fails or omits
+its final SeaCache statistics, the script keeps its output, finishes the other
+runs, and exits with an error.
+
 Here is a sample json configuration:
 ```json
 {

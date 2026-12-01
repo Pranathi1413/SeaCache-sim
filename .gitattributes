@@ -1,0 +1,5 @@
+data/mycielskian16.mtx filter=lfs diff=lfs merge=lfs -text
+data/pwtk.mtx filter=lfs diff=lfs merge=lfs -text
+data/TSOPF_FS_b300_c3.mtx filter=lfs diff=lfs merge=lfs -text
+data/crankseg_2.mtx filter=lfs diff=lfs merge=lfs -text
+data/human_gene2.mtx filter=lfs diff=lfs merge=lfs -text

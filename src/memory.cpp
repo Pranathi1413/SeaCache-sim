@@ -22,6 +22,9 @@ std::vector<std::deque<DRAMRequest>> dramQueue;
 std::vector<bool> channelBusy;
 std::vector<long long> channelBusyCycles;
 
+// one queue per channel
+std::vector<std::deque<FiberArgs>> sramBankQueue;
+
 // fiber -> requests waiting for it, while it's on its way from DRAM
 std::unordered_map<int, std::vector<FiberArgs>> waitingForFiber;
 
@@ -36,6 +39,7 @@ void initMemory() {
   channelBusy.assign(dramChannels, false);
   channelBusyCycles.assign(dramChannels, 0);
   waitingForFiber.clear();
+  sramBankQueue.assign(sramBank, std::deque<FiberArgs>());
   hits = misses = merged = 0;
 }
 
@@ -92,9 +96,21 @@ void dramArrive(std::any any) {
   }
 }
 
+int getSramBank(FiberArgs args) {
+  return args.fiber % sramBank;
+}
+
 void requestFiberFromDRAM(std::any any) {
   FiberArgs args = std::any_cast<FiberArgs>(any);
   auto access = args.access;
+
+  std::deque<FiberArgs> * bankQueue = &sramBankQueue[getSramBank(args)];
+  if (args.isInitialFiberRequest && !bankQueue->empty()) {
+    // Current element must be at front of queue
+    bankQueue->pop_front();
+    // If still element in queue, schedule to be processed
+    if (!bankQueue->empty()) schedule(requestFiber, bankQueue->front());
+  }
 
   if (args.isInitialFiberRequest && waitingForFiber.count(args.fiber)) {
     // already on its way from DRAM, wait for that one
@@ -105,7 +121,7 @@ void requestFiberFromDRAM(std::any any) {
 
   if (access.dramWords == 0) {
     hits++;
-    schedule(fiberBReady, args, access.sramCycles);
+    schedule(fiberBReady, args); // Cache time accounted for by function caller
     return;
   }
 
@@ -124,12 +140,23 @@ void requestFiberFromDRAM(std::any any) {
 void requestFiber(std::any any) {
   FiberArgs args = std::any_cast<FiberArgs>(any);
 
+  // If already items in bank queue then bank is busy so save for later
+  std::deque<FiberArgs> * bankQueue = &sramBankQueue[getSramBank(args)];
+  if (!args.isInBankQueue) {
+    args.isInBankQueue = true;
+    if (!bankQueue->empty()) {
+      bankQueue->push_back(args);
+      return;
+    } else bankQueue->push_back(args);
+  }
+
   // the cache decides hit/miss now, when the PE asks for it
   FiberAccess access = accessFiberGust(args.fiber, args.row);
   args.access = access;
   args.isInitialFiberRequest = true;
 
-  requestFiberFromDRAM(args);
+  // Schedule to run after cache access
+  schedule(requestFiberFromDRAM, args, access.sramCycles);
 }
 
 void printMemoryStats(long long totalCycles) {

@@ -56,7 +56,9 @@ void getBFibers(std::any any) {
     for(;info.fetchedFiberIndex < info.fibers.size(); info.fetchedFiberIndex++) {
         int fiber = info.fibers[info.fetchedFiberIndex];
         bFetchCount++;
-        requestFiber(FiberArgs{info.row, fiber, info.cDramWords, simTime, info.completedFiberCount, info.hasIncrementedConcurrentCount});
+        auto args = FiberArgs{info.row, fiber, info.cDramWords, simTime, info.completedFiberCount, info.hasIncrementedConcurrentCount};
+        args.isInBankQueue = false;
+        requestFiber(args);
     }
 
     aFetchCount--;
@@ -82,7 +84,8 @@ void fiberAReady(std::any any) {
     info.hasIncrementedConcurrentCount = hasIncremented;
     stallA += simTime - args.requestInitTime;
 
-    getBFibers(info);
+    // schedule later to account for accessing A from cache. Dont model contention with B cache
+    schedule(getBFibers, info, info.aSramCycles);
 }
 
 // dram returned B fiber so try to multiply

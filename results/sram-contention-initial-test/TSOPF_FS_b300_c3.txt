@@ -1,0 +1,30 @@
+Matrix A: 84414 x 84414, number of non-zeros = 6578753
+*** ratio of empty 0.485817, ratio of not empty 0.514183
+*** ratio of in cache 0.316701
+** ratio tag access 48 0.319312
+** ratio tag access 16 0.156220
+Matrix B: 84414 x 84414, number of non-zeros = 6578753
+transpose: 0
+I = 84414, K = 84414, J = 84414
+MAC: 470205655   nnzC: 14999211
+
+***************** SeaCache *******************
+nnzB:6578753  K:84414  J/TJ:1  nzlB:77
+total cycle = 26276516
+load cycle = 2666, multiply cycle = 26273850, merge and writeback cycle = 0 
+total SRAM cycle = 26273850, total DRAM cycle = 8960000, total PE cycle = 14693926
+DRAM access A during multiply = 1931599, DRAM access B during multiply = 2617579, DRAM access C during multiply = 4410821
+DRAM access A during load = 2666, DRAM access B during load = 0, DRAM access C during merge and writeback = 0
+total DRAM access A = 1934265, total DRAM access B = 2617579, total DRAM access C = 4410821 
+hitrate = 0.982791  
+
+***** event timing *****
+event total cycle = 29113793
+PE busy = 50.5%, waiting for A = 8.4%, waiting for B = 536.4%, waiting for C = 9.4%, idle at tile barrier = 49.5%
+StallA = 78421583, StallB = 4996962491, StallC = 87404954
+delayPrefetch = 7563140, delayBFetch = 333090, delayWriteback = 194410, delayMultiply = 507445109
+Per PE Busy: pe0Busy: 89.9%  pe1Busy: 87.9%  pe2Busy: 85.5%  pe3Busy: 83.1%  pe4Busy: 81.1%  pe5Busy: 79.5%  pe6Busy: 77.8%  pe7Busy: 76.0%  pe8Busy: 74.0%  pe9Busy: 71.9%  pe10Busy: 69.5%  pe11Busy: 67.2%  pe12Busy: 64.6%  pe13Busy: 61.8%  pe14Busy: 59.0%  pe15Busy: 56.0%  pe16Busy: 53.1%  pe17Busy: 50.2%  pe18Busy: 47.2%  pe19Busy: 43.9%  pe20Busy: 40.5%  pe21Busy: 36.6%  pe22Busy: 32.6%  pe23Busy: 28.3%  pe24Busy: 24.3%  pe25Busy: 20.3%  pe26Busy: 16.5%  pe27Busy: 12.9%  pe28Busy: 9.6%  pe29Busy: 6.8%  pe30Busy: 4.6%  pe31Busy: 2.9% 
+DRAM channel busy: ch0 = 30.9% ch1 = 30.9% ch2 = 30.8% ch3 = 30.9%
+B fibers: 6456038 hits, 105618 misses, 16887 waited for a miss already on its way
+
+Wall-clock runtime: 0:00:34

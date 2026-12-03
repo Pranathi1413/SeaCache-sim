@@ -27,6 +27,7 @@ struct FiberArgs {
   FiberAccess access;
   bool isInitialFiberRequest;
   long long bReadyTime;
+  bool isInBankQueue;
 };
 struct PEArgs {
   FiberArgs fiberArgs; int pe; bool hasFinished;

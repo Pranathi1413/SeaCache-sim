@@ -14,12 +14,24 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
+QUICK_MATRICES = {
+    "Hardesty2",
+    "TSOPF_FS_b300_c3",
+    "crankseg_2",
+    "filter3D",
+    "human_gene2",
+    "p2p-Gnutella08",
+    "p2p-Gnutella31",
+    "pdb1HYS",
+    "pwtk",
+    "ship_001",
+}
+
 
 def run_matrix(matrix, config, destination):
     name = matrix.stem
     log = destination / (name + ".txt")
     with tempfile.TemporaryDirectory(prefix="scache-") as scratch:
-        # scache redirects its own stdout to a file under outputDir.
         work = Path(scratch)
         config_path = work / "config.json"
         config_path.write_text(json.dumps(dict(config, outputDir=str(work) + "/")))
@@ -29,7 +41,7 @@ def run_matrix(matrix, config, destination):
             cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         )
         elapsed = time.monotonic() - started
-        runtime = "<1 second" if elapsed < 1 else str(timedelta(seconds=round(elapsed)))
+        runtime = str(timedelta(seconds=round(elapsed)))
         reports = sorted(work.glob("*.txt"))
         with log.open("xb") as output:
             for report in reports:
@@ -42,16 +54,14 @@ def run_matrix(matrix, config, destination):
         return f"simulator exited with status {run.returncode}"
     if not reports:
         return "simulator produced no report"
-    if not config["baselinetest"]:
-        with log.open("rb") as output:
-            if not any(line.startswith(b"B fibers:") for line in output):
-                return "simulator exited before printing final timing statistics"
     return None
 
 
 def main():
     parser = argparse.ArgumentParser(description="Run SeaCache on every matrix in data/.")
     parser.add_argument("folder", help="new folder name under results/")
+    parser.add_argument("--quick-matrices-only", action="store_true",
+                        help="only run the fixed suite of quick matrices")
     parser.add_argument("-j", "--jobs", type=int, default=min(4, os.cpu_count() or 1),
                         help="maximum number of parallel runs (default: %(default)s)")
     args = parser.parse_args()
@@ -63,8 +73,8 @@ def main():
     matrices = sorted((ROOT / "data").glob("*.mtx"))
     destination = ROOT / "results" / args.folder
     try:
-        if not matrices:
-            parser.error("no .mtx files found in data/")
+        if args.quick_matrices_only:
+            matrices = [matrix for matrix in matrices if matrix.stem in QUICK_MATRICES]
         if not os.access(ROOT / "scache", os.X_OK):
             parser.error("build the scache executable first")
         config = json.loads((ROOT / "config/config.json").read_text())

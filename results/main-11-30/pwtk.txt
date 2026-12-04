@@ -1,0 +1,30 @@
+Matrix A: 217918 x 217918, number of non-zeros = 5926171
+*** ratio of empty 0.433777, ratio of not empty 0.566223
+*** ratio of in cache 0.999436
+** ratio tag access 48 0.499394
+** ratio tag access 16 0.332242
+Matrix B: 217918 x 217918, number of non-zeros = 5926171
+transpose: 0
+I = 217918, K = 217918, J = 217918
+MAC: 155914757   nnzC: 14584785
+
+***************** SeaCache *******************
+nnzB:5926171  K:217918  J/TJ:1  nzlB:27
+total cycle = 11755327
+load cycle = 2600, multiply cycle = 11752727, merge and writeback cycle = 0 
+total SRAM cycle = 11752727, total DRAM cycle = 10449883, total PE cycle = 4872336
+DRAM access A during multiply = 1737334, DRAM access B during multiply = 4425981, DRAM access C during multiply = 4286568
+DRAM access A during load = 2600, DRAM access B during load = 0, DRAM access C during merge and writeback = 0
+total DRAM access A = 1739934, total DRAM access B = 4425981, total DRAM access C = 4286568 
+hitrate = 0.925833  
+
+***** event timing *****
+event total cycle = 10535515
+PE busy = 46.2%, waiting for A = 64.1%, waiting for B = 673.3%, waiting for C = 62.3%, idle at tile barrier = 53.7%
+StallA = 215998096, StallB = 2270015080, StallC = 210196903
+delayPrefetch = 1550, delayBFetch = 780, delayWriteback = 370, delayMultiply = 4891662
+Per PE Busy: pe0Busy: 69.1%  pe1Busy: 68.2%  pe2Busy: 67.4%  pe3Busy: 65.3%  pe4Busy: 63.7%  pe5Busy: 62.1%  pe6Busy: 60.8%  pe7Busy: 58.4%  pe8Busy: 56.9%  pe9Busy: 55.5%  pe10Busy: 53.7%  pe11Busy: 51.9%  pe12Busy: 50.2%  pe13Busy: 48.7%  pe14Busy: 47.2%  pe15Busy: 45.8%  pe16Busy: 44.5%  pe17Busy: 43.0%  pe18Busy: 41.6%  pe19Busy: 40.4%  pe20Busy: 39.0%  pe21Busy: 37.7%  pe22Busy: 36.5%  pe23Busy: 35.3%  pe24Busy: 34.0%  pe25Busy: 32.7%  pe26Busy: 31.6%  pe27Busy: 30.4%  pe28Busy: 28.9%  pe29Busy: 27.7%  pe30Busy: 26.6%  pe31Busy: 25.3% 
+DRAM channel busy: ch0 = 99.5% ch1 = 99.9% ch2 = 99.4% ch3 = 99.9%
+B fibers: 3003880 hits, 437510 misses, 2484601 waited for a miss already on its way
+
+Wall-clock runtime: 0:00:25

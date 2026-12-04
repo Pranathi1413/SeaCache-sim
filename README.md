@@ -4,7 +4,7 @@ This is the source code repository of the MICRO'25 paper *SeaCache: Efficient an
 ## Build
 
 ```bash
-$ g++ -std=c++17 -O3 -march=native src/config.cpp src/data.cpp src/estimation.cpp src/parameters.cpp src/util.cpp src/statistics.cpp src/cache.cpp src/dynamic.cpp src/simulator.cpp src/queue.cpp src/memory.cpp src/pe.cpp src/prefetch.cpp src/main.cpp -o scache
+g++ -std=c++17 -O3 -march=native src/config.cpp src/data.cpp src/estimation.cpp src/parameters.cpp src/util.cpp src/statistics.cpp src/cache.cpp src/dynamic.cpp src/simulator.cpp src/queue.cpp src/memory.cpp src/pe.cpp src/prefetch.cpp src/main.cpp -o scache
 ```
 
 ## Workload
@@ -13,12 +13,26 @@ The scheduler and simulator accept sparse matrices from MatrixMarket (.mtx). The
 ## Run
 The following command simulates multiplication of `matrix1` and `matrix2` with the configuration specified in `config/config.json`:
 ```bash
-$ ./scache matrix1 matrix2 config/config.json
+./scache matrix1 matrix2 config/config.json
 ```
 filter3D command:
 ```
 ./scache filter3D filter3D config/config.json
 ```
+
+To run every matrix in `data/` against itself with `config/config.json`, build
+`scache` and run the batch script with Python 3.
+
+```bash
+./run-all-matrices.py experiment-1
+```
+
+Use `./run-all-matrices.py experiment-1 --quick-matrices-only` to run the fixed
+`QUICK_MATRICES` list in the script.
+
+The script creates `results/experiment-1/<matrix>.txt` for each matrix and
+refuses to overwrite an existing folder. Use `--jobs N` to set
+the parallelism.
 
 Here is a sample json configuration:
 ```json

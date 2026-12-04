@@ -23,6 +23,9 @@ std::vector<std::deque<DRAMRequest>> dramQueue;
 std::vector<bool> channelBusy;
 std::vector<long long> channelBusyCycles;
 
+// one queue per SRAM bank
+std::vector<std::deque<FiberArgs>> sramBankQueue;
+
 // fiber -> requests waiting for it, while it's on its way from DRAM
 std::unordered_map<int, std::vector<FiberArgs>> waitingForFiber;
 
@@ -30,6 +33,8 @@ std::unordered_map<int, std::vector<FiberArgs>> waitingForFiber;
 struct SpaceWaiter {
   void (*func)(std::any);
   std::any args;
+  long long blockedAt;
+  long long *delay;
 };
 std::vector<std::deque<SpaceWaiter>> waitingForSpace;
 
@@ -50,6 +55,7 @@ void initMemory() {
   channelBusyCycles.assign(dramChannels, 0);
   waitingForSpace.assign(dramChannels, std::deque<SpaceWaiter>());
   waitingForFiber.clear();
+  sramBankQueue.assign(sramBank, std::deque<FiberArgs>());
   hits = misses = merged = 0;
   for (int t = 0; t < 3; t++) {
     dramWords[t] = 0;
@@ -65,9 +71,9 @@ bool canSendToDRAM(int id) {
 
 // pran: [fix] the channel queue for id is full. func runs again as soon as the channel takes a request
 // out of its queue, instead of retrying every 10 cycles (that added up to 10 made-up cycles each time)
-void waitForDRAMSpace(int id, void (*func)(std::any), std::any args) {
+void waitForDRAMSpace(int id, void (*func)(std::any), std::any args, long long &delay) {
   int ch = id % dramChannels;
-  waitingForSpace[ch].push_back({func, args});
+  waitingForSpace[ch].push_back({func, args, simTime, &delay});
   spaceWaits++;
 }
 
@@ -97,6 +103,7 @@ void channelServe(std::any any) {
   while (freeSpots > 0 && !waitingForSpace[ch].empty()) {
     SpaceWaiter waiter = waitingForSpace[ch].front();
     waitingForSpace[ch].pop_front();
+    *waiter.delay += simTime - waiter.blockedAt;
     schedule(waiter.func, waiter.args);
     freeSpots--;
   }
@@ -134,38 +141,68 @@ void dramArrive(std::any any) {
   }
 }
 
+int getSramBank(FiberArgs args) {
+  return args.fiber % sramBank;
+}
+
+void submitFiberMiss(std::any any) {
+  FiberArgs args = std::any_cast<FiberArgs>(any);
+  if (!canSendToDRAM(args.fiber)) {
+    waitForDRAMSpace(args.fiber, submitFiberMiss, args, delayBFetch);
+    return;
+  }
+
+  misses++;
+  sendToDRAM(DRAMRequest{B_FIBER, args.fiber, args.access.dramWords});
+}
+
+void finishFiberLookup(std::any any) {
+  FiberArgs args = std::any_cast<FiberArgs>(any);
+  auto &bankQueue = sramBankQueue[getSramBank(args)];
+  bankQueue.pop_front();
+  if (!bankQueue.empty()) schedule(requestFiber, bankQueue.front());
+
+  if (args.hadPendingFill) {
+    // The fill may have arrived during this access's SRAM service.
+    auto pending = waitingForFiber.find(args.fiber);
+    if (pending != waitingForFiber.end()) {
+      pending->second.push_back(args);
+    } else {
+      schedule(fiberBReady, args);
+    }
+    merged++;
+  } else if (args.access.dramWords == 0) {
+    hits++;
+    schedule(fiberBReady, args);
+  } else {
+    waitingForFiber[args.fiber] = {args};
+    submitFiberMiss(args);
+  }
+}
+
 void requestFiber(std::any any) {
   FiberArgs args = std::any_cast<FiberArgs>(any);
+  auto &bankQueue = sramBankQueue[getSramBank(args)];
+  if (!args.isInBankQueue) {
+    args.isInBankQueue = true;
+    bankQueue.push_back(args);
+    if (bankQueue.size() > 1) return;
+  }
 
-  // pran: the cache still sees every request, even for a fiber already on its way, because
-  // SeaCache's LFU counters count down one use per access (skipping it dropped filter3D's hit rate 0.79 -> 0.27)
-  long long hitBefore = totalhit, accessBefore = totalaccess;
-  long long dataHitBefore = data_access_hit, dataTotalBefore = data_access_total;
-
-  // the cache decides hit/miss now, when the PE asks for it
-  FiberAccess access = accessFiberGust(args.fiber, args.row);
-
-  if (waitingForFiber.count(args.fiber)) {
-    // already on its way from DRAM, wait for that one.
-    // pran: the cache added the fiber when it missed, before its data is here, so its answer now
-    // is a false hit (or a second miss if it wasn't added). don't count it as either
+  // Every request consumes a predicted cache use, even if a DRAM fill is pending.
+  args.hadPendingFill = waitingForFiber.count(args.fiber);
+  const long long hitBefore = totalhit, accessBefore = totalaccess;
+  const long long dataHitBefore = data_access_hit, dataTotalBefore = data_access_total;
+  args.access = accessFiberGust(args.fiber, args.row);
+  if (args.hadPendingFill) {
+    // A lookup of a pending fill is counted separately from hits and misses.
     totalhit = hitBefore;
     totalaccess = accessBefore;
     data_access_hit = dataHitBefore;
     data_access_total = dataTotalBefore;
-    waitingForFiber[args.fiber].push_back(args);
-    merged++;
-    return;
   }
 
-  if (access.dramWords > 0) {
-    waitingForFiber[args.fiber] = {args};
-    misses++;
-    sendToDRAM(DRAMRequest{B_FIBER, args.fiber, access.dramWords});
-  } else {
-    hits++;
-    schedule(fiberBReady, args, access.sramCycles);
-  }
+  schedule(finishFiberLookup, args, args.access.sramCycles);
 }
 
 void printMemoryStats(long long totalCycles) {

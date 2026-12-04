@@ -3,6 +3,7 @@
 
 #include <any>
 #include <vector>
+#include "memory.h"
 
 // what one row of A needs (in simulator.cpp)
 struct RowInfo {
@@ -18,7 +19,14 @@ RowInfo startRowGust(int row);
 
 // one B fiber a PE asks for
 struct FiberArgs {
-  int row, fiber; double cDramWords; long long requestInitTime; int* completedFiberCount; bool* hasIncrementedConcurrentCount;
+  int row, fiber; double cDramWords;
+  long long requestInitTime;
+  int* completedFiberCount;
+  bool* hasIncrementedConcurrentCount;
+  FiberAccess access;
+  bool hadPendingFill;
+  long long bReadyTime;
+  bool isInBankQueue;
 };
 struct PEArgs {
   FiberArgs fiberArgs; int pe; bool hasFinished;
@@ -29,6 +37,7 @@ bool peReady(int pe);
 void wakeAllIdlePes();
 
 extern long long stallA, stallB, stallC;
+extern long long delayPrefetch, delayBFetch, delayWriteback, delayMultiply;
 extern long long stallACount, stallBCount, stallCCount;
 extern bool tileFinishing;
 extern long long prefetchAdjustments;

@@ -51,7 +51,7 @@ void prefetchA(std::any any) {
         // channel queue is full: run again when it has space
         if (!canSendToDRAM(prefetchRowNow)) {
             prefetchPending = true;
-            waitForDRAMSpace(prefetchRowNow, prefetchA, {});
+            waitForDRAMSpace(prefetchRowNow, prefetchA, {}, delayPrefetch);
             break;
         }
 
@@ -73,16 +73,13 @@ void getBFibers(std::any any) {
     RowInfo info = std::any_cast<RowInfo>(any);
     for(;info.fetchedFiberIndex < info.fibers.size(); info.fetchedFiberIndex++) {
         int fiber = info.fibers[info.fetchedFiberIndex];
-        if (canSendToDRAM(fiber)) {
-            bFetchCount++;
-            requestFiber(FiberArgs{info.row, fiber, info.cDramWords, simTime, info.completedFiberCount, info.hasIncrementedConcurrentCount});
-        }
-        else break;
+        bFetchCount++;
+        auto args = FiberArgs{info.row, fiber, info.cDramWords, simTime, info.completedFiberCount, info.hasIncrementedConcurrentCount};
+        args.isInBankQueue = false;
+        requestFiber(args);
     }
 
-    // channel queue is full: ask for the rest when it has space
-    if (info.fetchedFiberIndex < info.fibers.size()) waitForDRAMSpace(info.fibers[info.fetchedFiberIndex], getBFibers, info);
-    else aFetchCount--;
+    aFetchCount--;
 }
 
 // dram returned A fiber so now bet B fibers for A
@@ -106,7 +103,8 @@ void fiberAReady(std::any any) {
     stallA += simTime - args.requestInitTime;
     stallACount++;
 
-    getBFibers(info);
+    // schedule later to account for accessing A from cache. Dont model contention with B cache
+    schedule(getBFibers, info, info.aSramCycles);
 }
 
 // dram returned B fiber so try to multiply
@@ -114,6 +112,7 @@ void fiberBReady(std::any any) {
     FiberArgs args = std::any_cast<FiberArgs>(any);
     stallB += simTime - args.requestInitTime;
     stallBCount++;
+    args.bReadyTime = simTime;
     bool found = false;
     for (int pe = 0; pe < PEcnt; pe++) {
         // Find PE ready to execute multiply
@@ -125,7 +124,7 @@ void fiberBReady(std::any any) {
             peFiberReady(PEArgs{args, pe});
             // If fibers were wating, add to readyFibers then wake PEs
             if (fibersWaitingToStart.find(args.row) != fibersWaitingToStart.end()) {
-                for(auto args: fibersWaitingToStart[args.row]) readyFibers.push(args);
+                for (const auto &waiting : fibersWaitingToStart[args.row]) readyFibers.push(waiting);
                 fibersWaitingToStart.erase(args.row);
                 wakeAllIdlePes();
             }

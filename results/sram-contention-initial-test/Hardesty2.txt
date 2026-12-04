@@ -1,0 +1,30 @@
+Matrix A: 929901 x 303645, number of non-zeros = 4020731
+*** ratio of empty 0.909922, ratio of not empty 0.090078
+*** ratio of in cache 1.000000
+** ratio tag access 48 0.500000
+** ratio tag access 16 0.500000
+Matrix B: 929901 x 303645, number of non-zeros = 4020731
+transpose: 1
+I = 929901, K = 929901, J = 303645
+MAC: 274217042   nnzC: 113966001
+
+***************** SeaCache *******************
+nnzB:4020731  K:929901  J/TJ:1  nzlB:4
+total cycle = 40249210
+load cycle = 3629, multiply cycle = 40245581, merge and writeback cycle = 0 
+total SRAM cycle = 30609544, total DRAM cycle = 40245581, total PE cycle = 8569282
+DRAM access A during multiply = 1167205, DRAM access B during multiply = 5572273, DRAM access C during multiply = 33506102
+DRAM access A during load = 3629, DRAM access B during load = 0, DRAM access C during merge and writeback = 0
+total DRAM access A = 1170834, total DRAM access B = 5572273, total DRAM access C = 33506102 
+hitrate = 0.945536  
+
+***** event timing *****
+event total cycle = 42173243
+PE busy = 20.3%, waiting for A = 283.6%, waiting for B = 1062.7%, waiting for C = 284.8%, idle at tile barrier = 76.8%
+StallA = 3827246362, StallB = 14341279904, StallC = 3843065966
+delayPrefetch = 432877890, delayBFetch = 79761850, delayWriteback = 38414840, delayMultiply = 4918505858
+Per PE Busy: pe0Busy: 60.0%  pe1Busy: 54.1%  pe2Busy: 47.4%  pe3Busy: 41.6%  pe4Busy: 34.0%  pe5Busy: 30.4%  pe6Busy: 26.6%  pe7Busy: 24.4%  pe8Busy: 22.2%  pe9Busy: 21.1%  pe10Busy: 19.8%  pe11Busy: 18.9%  pe12Busy: 18.0%  pe13Busy: 17.3%  pe14Busy: 16.5%  pe15Busy: 15.9%  pe16Busy: 15.2%  pe17Busy: 14.6%  pe18Busy: 14.0%  pe19Busy: 13.5%  pe20Busy: 13.0%  pe21Busy: 12.4%  pe22Busy: 12.0%  pe23Busy: 11.4%  pe24Busy: 11.0%  pe25Busy: 10.5%  pe26Busy: 10.1%  pe27Busy: 9.6%  pe28Busy: 9.3%  pe29Busy: 8.8%  pe30Busy: 8.5%  pe31Busy: 8.1% 
+DRAM channel busy: ch0 = 94.8% ch1 = 94.9% ch2 = 95.0% ch3 = 95.0%
+B fibers: 1691375 hits, 716793 misses, 1612558 waited for a miss already on its way
+
+Wall-clock runtime: 0:01:13

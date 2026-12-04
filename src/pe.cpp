@@ -18,6 +18,7 @@ std::vector<PE> pes;
 std::vector<long long> peBusy, peStallA, peStallB, peIdle, peDoneAt;
 
 long long stallA = 0, stallB = 0, stallC = 0;
+long long delayPrefetch = 0, delayBFetch = 0, delayWriteback = 0, delayMultiply = 0;
 // how many A rows / B fibers / C rows the stalls above add up, to print averages
 long long stallACount = 0, stallBCount = 0, stallCCount = 0;
 
@@ -37,6 +38,7 @@ void initPEs() {
   peDoneAt.assign(PEcnt, 0);
   stallA = stallB = stallC = 0;
   stallACount = stallBCount = stallCCount = 0;
+  delayPrefetch = delayBFetch = delayWriteback = delayMultiply = 0;
   prefetchAdjustments = 0;
 }
 
@@ -89,6 +91,7 @@ void peFiberReady(std::any any) {
   int pe = args.pe;
   int fiber = args.fiberArgs.fiber;
   args.hasFinished = false;
+  delayMultiply += simTime - args.fiberArgs.bReadyTime;
 
   // Hari: bookkeeping, resolve wait if PE was idle
   if (!pes[pe].multiplying) {
@@ -164,7 +167,7 @@ void peRowDone(std::any any) {
     }
     else {
       // channel queue is full: finish the row when it has space
-      waitForDRAMSpace(args.fiberArgs.row, peRowDone, args);
+      waitForDRAMSpace(args.fiberArgs.row, peRowDone, args, delayWriteback);
       return;
     }
   }
@@ -195,6 +198,9 @@ void printPEStats(long long totalCycles) {
          stallACount ? (double)stallA / stallACount : 0.0, stallACount,
          stallBCount ? (double)stallB / stallBCount : 0.0, stallBCount,
          stallCCount ? (double)stallC / stallCCount : 0.0, stallCCount);
+  printf("StallA = %lld, StallB = %lld, StallC = %lld\n", stallA, stallB, stallC);
+  printf("delayPrefetch = %lld, delayBFetch = %lld, delayWriteback = %lld, delayMultiply = %lld\n",
+         delayPrefetch, delayBFetch, delayWriteback, delayMultiply);
   printf("Per PE Busy:");
   for(int pe = 0; pe  < PEcnt; pe++) {
     printf(" pe%dBusy: %.1f%% ", pe, 100.0 * peBusy[pe] / totalCycles);

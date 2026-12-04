@@ -16,16 +16,15 @@ struct RowInfo {
   bool* hasIncrementedConcurrentCount;
 };
 RowInfo startRowGust(int row);
-void slidePrefetchWindowGust(int ii);
 
 // one B fiber a PE asks for
 struct FiberArgs {
-  int row, fiber; double cDramWords; 
-  long long requestInitTime; 
-  int* completedFiberCount; 
-  bool* hasIncrementedConcurrentCount; 
+  int row, fiber; double cDramWords;
+  long long requestInitTime;
+  int* completedFiberCount;
+  bool* hasIncrementedConcurrentCount;
   FiberAccess access;
-  bool isInitialFiberRequest;
+  bool hadPendingFill;
   long long bReadyTime;
   bool isInBankQueue;
 };
@@ -39,6 +38,9 @@ void wakeAllIdlePes();
 
 extern long long stallA, stallB, stallC;
 extern long long delayPrefetch, delayBFetch, delayWriteback, delayMultiply;
+extern long long stallACount, stallBCount, stallCCount;
+extern bool tileFinishing;
+extern long long prefetchAdjustments;
 
 // events
 void peTakeRow(std::any any);

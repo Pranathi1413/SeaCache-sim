@@ -1,4 +1,6 @@
 #include "memory.h"
+#include "headers.h"
+#include "cache.h"
 #include "config.h"
 #include "pe.h"
 #include "prefetch.h"
@@ -15,20 +17,33 @@
 int dramChannels = 4;
 int maxDramChannelSize = 100; // limit max dram channel size
 long long dramLatency = 100; // our guess, not from the paper
-int blockedDRAMRequestWaitTime = 10; // wait time when dram request failes
 
 // one queue per channel
 std::vector<std::deque<DRAMRequest>> dramQueue;
 std::vector<bool> channelBusy;
 std::vector<long long> channelBusyCycles;
 
-// one queue per channel
+// one queue per SRAM bank
 std::vector<std::deque<FiberArgs>> sramBankQueue;
 
 // fiber -> requests waiting for it, while it's on its way from DRAM
 std::unordered_map<int, std::vector<FiberArgs>> waitingForFiber;
 
+// events waiting for space in a full channel queue, one list per channel
+struct SpaceWaiter {
+  void (*func)(std::any);
+  std::any args;
+  long long blockedAt;
+  long long *delay;
+};
+std::vector<std::deque<SpaceWaiter>> waitingForSpace;
+
 long long hits, misses, merged;
+// words and requests that went through DRAM, per type (A rows, B fibers, C rows)
+double dramWords[3];
+long long dramRequests[3];
+// how many times a request had to wait for space in a full channel queue
+long long spaceWaits;
 
 void channelServe(std::any any);
 void channelFree(std::any any);
@@ -38,14 +53,28 @@ void initMemory() {
   dramQueue.assign(dramChannels, std::deque<DRAMRequest>());
   channelBusy.assign(dramChannels, false);
   channelBusyCycles.assign(dramChannels, 0);
+  waitingForSpace.assign(dramChannels, std::deque<SpaceWaiter>());
   waitingForFiber.clear();
   sramBankQueue.assign(sramBank, std::deque<FiberArgs>());
   hits = misses = merged = 0;
+  for (int t = 0; t < 3; t++) {
+    dramWords[t] = 0;
+    dramRequests[t] = 0;
+  }
+  spaceWaits = 0;
 }
 
 bool canSendToDRAM(int id) {
   int ch = id % dramChannels;
   return dramQueue[ch].size() < maxDramChannelSize;
+}
+
+// pran: [fix] the channel queue for id is full. func runs again as soon as the channel takes a request
+// out of its queue, instead of retrying every 10 cycles (that added up to 10 made-up cycles each time)
+void waitForDRAMSpace(int id, void (*func)(std::any), std::any args, long long &delay) {
+  int ch = id % dramChannels;
+  waitingForSpace[ch].push_back({func, args, simTime, &delay});
+  spaceWaits++;
 }
 
 void sendToDRAM(std::any any) {
@@ -65,11 +94,27 @@ void channelServe(std::any any) {
   DRAMRequest req = dramQueue[ch].front();
   dramQueue[ch].pop_front();
 
+  // a spot in the queue just freed up: wake as many waiting as there are free spots.
+  // they check again and wait again if someone else took the spot.
+  // pran: [fix] once the queue is empty, wake all of them. a woken one may not send here after all
+  // (e.g. its fiber hit in the cache), and if the queue drains nothing else would wake the rest
+  size_t freeSpots = maxDramChannelSize - dramQueue[ch].size();
+  if (dramQueue[ch].empty()) freeSpots = waitingForSpace[ch].size();
+  while (freeSpots > 0 && !waitingForSpace[ch].empty()) {
+    SpaceWaiter waiter = waitingForSpace[ch].front();
+    waitingForSpace[ch].pop_front();
+    *waiter.delay += simTime - waiter.blockedAt;
+    schedule(waiter.func, waiter.args);
+    freeSpots--;
+  }
+
   // total DRAM bandwidth (words per cycle) is split equally between channels
   double wordsPerCycle = HBMbandwidth / dramChannels;
   long long transfer = std::max(1LL, (long long)std::ceil(req.words / wordsPerCycle));
   channelBusy[ch] = true;
   channelBusyCycles[ch] += transfer;
+  dramWords[req.type] += req.words;
+  dramRequests[req.type]++;
 
   // channel is busy for the transfer, the data arrives dramLatency after that
   schedule(channelFree, ch, transfer);
@@ -100,63 +145,64 @@ int getSramBank(FiberArgs args) {
   return args.fiber % sramBank;
 }
 
-void requestFiberFromDRAM(std::any any) {
+void submitFiberMiss(std::any any) {
   FiberArgs args = std::any_cast<FiberArgs>(any);
-  auto access = args.access;
-
-  std::deque<FiberArgs> * bankQueue = &sramBankQueue[getSramBank(args)];
-  if (args.isInitialFiberRequest && !bankQueue->empty()) {
-    // Current element must be at front of queue
-    bankQueue->pop_front();
-    // If still element in queue, schedule to be processed
-    if (!bankQueue->empty()) schedule(requestFiber, bankQueue->front());
+  if (!canSendToDRAM(args.fiber)) {
+    waitForDRAMSpace(args.fiber, submitFiberMiss, args, delayBFetch);
+    return;
   }
 
-  if (args.isInitialFiberRequest && waitingForFiber.count(args.fiber)) {
-    // already on its way from DRAM, wait for that one
-    waitingForFiber[args.fiber].push_back(args);
+  misses++;
+  sendToDRAM(DRAMRequest{B_FIBER, args.fiber, args.access.dramWords});
+}
+
+void finishFiberLookup(std::any any) {
+  FiberArgs args = std::any_cast<FiberArgs>(any);
+  auto &bankQueue = sramBankQueue[getSramBank(args)];
+  bankQueue.pop_front();
+  if (!bankQueue.empty()) schedule(requestFiber, bankQueue.front());
+
+  if (args.hadPendingFill) {
+    // The fill may have arrived during this access's SRAM service.
+    auto pending = waitingForFiber.find(args.fiber);
+    if (pending != waitingForFiber.end()) {
+      pending->second.push_back(args);
+    } else {
+      schedule(fiberBReady, args);
+    }
     merged++;
-    return;
-  } 
-
-  if (access.dramWords == 0) {
+  } else if (args.access.dramWords == 0) {
     hits++;
-    schedule(fiberBReady, args); // Cache time accounted for by function caller
-    return;
-  }
-
-  // Only update waiting on initial request
-  if (args.isInitialFiberRequest) {
+    schedule(fiberBReady, args);
+  } else {
     waitingForFiber[args.fiber] = {args};
-    args.isInitialFiberRequest = false;
+    submitFiberMiss(args);
   }
-  
-  if (canSendToDRAM(args.fiber)) {
-    misses++;
-    sendToDRAM(DRAMRequest{B_FIBER, args.fiber, access.dramWords});
-  } else { schedule(requestFiberFromDRAM, args, blockedDRAMRequestWaitTime); delayBFetch += blockedDRAMRequestWaitTime; }
 }
 
 void requestFiber(std::any any) {
   FiberArgs args = std::any_cast<FiberArgs>(any);
-
-  // If already items in bank queue then bank is busy so save for later
-  std::deque<FiberArgs> * bankQueue = &sramBankQueue[getSramBank(args)];
+  auto &bankQueue = sramBankQueue[getSramBank(args)];
   if (!args.isInBankQueue) {
     args.isInBankQueue = true;
-    if (!bankQueue->empty()) {
-      bankQueue->push_back(args);
-      return;
-    } else bankQueue->push_back(args);
+    bankQueue.push_back(args);
+    if (bankQueue.size() > 1) return;
   }
 
-  // the cache decides hit/miss now, when the PE asks for it
-  FiberAccess access = accessFiberGust(args.fiber, args.row);
-  args.access = access;
-  args.isInitialFiberRequest = true;
+  // Every request consumes a predicted cache use, even if a DRAM fill is pending.
+  args.hadPendingFill = waitingForFiber.count(args.fiber);
+  const long long hitBefore = totalhit, accessBefore = totalaccess;
+  const long long dataHitBefore = data_access_hit, dataTotalBefore = data_access_total;
+  args.access = accessFiberGust(args.fiber, args.row);
+  if (args.hadPendingFill) {
+    // A lookup of a pending fill is counted separately from hits and misses.
+    totalhit = hitBefore;
+    totalaccess = accessBefore;
+    data_access_hit = dataHitBefore;
+    data_access_total = dataTotalBefore;
+  }
 
-  // Schedule to run after cache access
-  schedule(requestFiberFromDRAM, args, access.sramCycles);
+  schedule(finishFiberLookup, args, args.access.sramCycles);
 }
 
 void printMemoryStats(long long totalCycles) {
@@ -167,4 +213,11 @@ void printMemoryStats(long long totalCycles) {
   printf("\n");
   printf("B fibers: %lld hits, %lld misses, %lld waited for a miss already on its way\n", hits,
          misses, merged);
+  printf("DRAM words: A = %.0f (%lld rows), B = %.0f (%lld fibers), C = %.0f (%lld rows)\n",
+         dramWords[A_ROW], dramRequests[A_ROW], dramWords[B_FIBER], dramRequests[B_FIBER],
+         dramWords[C_ROW], dramRequests[C_ROW]);
+  // pran: words / HBMbandwidth = cycles at full bandwidth, the same unit as the "DRAM access" lines above
+  printf("DRAM access in event timing: A = %.0f, B = %.0f, C = %.0f\n", dramWords[A_ROW] / HBMbandwidth,
+         dramWords[B_FIBER] / HBMbandwidth, dramWords[C_ROW] / HBMbandwidth);
+  printf("times a request waited for space in a full DRAM queue = %lld\n", spaceWaits);
 }

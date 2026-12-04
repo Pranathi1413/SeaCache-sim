@@ -5,7 +5,6 @@
 
 extern int dramChannels, maxDramChannelSize;
 extern long long dramLatency;
-extern int blockedDRAMRequestWaitTime;
 
 enum RequestType { A_ROW, B_FIBER, C_ROW };
 
@@ -23,7 +22,7 @@ void initMemory();
 void sendToDRAM(std::any any);   // a DRAMRequest
 void requestFiber(std::any any); // a FiberArgs (pe.h)
 bool canSendToDRAM(int id);
-void waitForDRAMSpace(int id, void (*func)(std::any), std::any args);
+void waitForDRAMSpace(int id, void (*func)(std::any), std::any args, long long &delay);
 
 // what the cache says about one fiber (in simulator.cpp)
 struct FiberAccess {

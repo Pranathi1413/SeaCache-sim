@@ -2777,8 +2777,10 @@ void run() {
   while (!LoopQueue.empty()) {
     QueueEntry entry = LoopQueue.top();
     LoopQueue.pop();
+    peIdleBeforeEvent(entry.time); // Hari: idle split bookkeeping
     simTime = entry.time;
     entry.queueFunc(entry.args);
+    peIdleAfterEvent(); // Hari: idle split bookkeeping
   }
 
   // pran: if nothing is left to run but finishRun never ran, some unit stopped waking the next one.

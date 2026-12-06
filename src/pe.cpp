@@ -38,6 +38,28 @@ extern long long eventCalCycle, lastTileEnd; // Hari: time inside tiles, and whe
 std::vector<long long> peLastFinish;
 long long barrierIdle = 0;
 
+// Hari: idle split. PE time spent idle while work is waiting but blocked by the concurrent-multiply
+// limit. Measured over time: after each event we note how many PEs are idle while that blocking
+// holds, and that count stays the same until the next event
+long long limitBlockedIdle = 0;
+long long idleSnapTime = 0;
+int idleSnapCount = 0;
+
+void peIdleBeforeEvent(long long t) {
+  limitBlockedIdle += (t - idleSnapTime) * idleSnapCount;
+}
+
+void peIdleAfterEvent() {
+  idleSnapTime = simTime;
+  idleSnapCount = 0;
+  if (readyFibers.empty() && (fibersWaitingToStart.empty() == false) &&
+      maxConcurrentMultiply <= conccurrentMultiplyCount) {
+    for (int i = 0; i < PEcnt; i++) {
+      if (pes[i].multiplying == false) idleSnapCount++;
+    }
+  }
+}
+
 void initPEs() {
   pes.assign(PEcnt, PE());
   peBusy.assign(PEcnt, 0);
@@ -48,6 +70,9 @@ void initPEs() {
   peBlockedC.assign(PEcnt, 0);
   peLastFinish.assign(PEcnt, 0);
   barrierIdle = 0;
+  limitBlockedIdle = 0;
+  idleSnapTime = 0;
+  idleSnapCount = 0;
   stallA = stallB = stallC = 0;
   stallACount = stallBCount = stallCCount = 0;
   delayPrefetch = delayBFetch = delayWriteback = delayMultiply = 0;
@@ -234,9 +259,11 @@ void printPEStats(long long totalCycles) {
   double barrierShare = 100.0 * barrierIdle / peTime;
   // Hari: no PE multiplies outside a tile, so all PE time between tiles (old-formula load/store) is idle
   double outsideShare = 100.0 * (lastTileEnd - eventCalCycle) / totalCycles;
+  double limitShare = 100.0 * limitBlockedIdle / peTime;
   printf("idle split: at tile barrier = %.1f%%, between tiles (old-formula load/store) = %.1f%%, "
-         "waiting for data inside tiles = %.1f%%\n",
-         barrierShare, outsideShare, idleShare - barrierShare - outsideShare);
+         "blocked by concurrent-multiply limit = %.1f%%, waiting for data inside tiles = %.1f%%\n",
+         barrierShare, outsideShare, limitShare,
+         idleShare - barrierShare - outsideShare - limitShare);
   printf("LPT dispatch = %s\n", lptEnabled ? "on" : "off");
   // pran: stallA/B/C add up the wait of every request, not the time PEs spent waiting,
   // so they're printed as average latency per request instead of a % of PE time

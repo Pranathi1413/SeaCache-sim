@@ -49,5 +49,8 @@ void peRowDone(std::any any);
 void attemptFinish(std::any any);
 
 void printPEStats(long long totalCycles);
+// Hari: idle split bookkeeping, called by the run loop around every event
+void peIdleBeforeEvent(long long t);
+void peIdleAfterEvent();
 
 #endif

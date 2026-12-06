@@ -3,8 +3,20 @@
 #include "memory.h"
 #include "queue.h"
 #include <stdexcept>
+#include <cstdlib>
+#include <string>
 
-std::queue<FiberArgs> readyFibers;
+// Hari: LPT switch, read once from the environment. SEACACHE_LPT=1 turns it on
+bool lptEnabled = [] {
+  const char *v = std::getenv("SEACACHE_LPT");
+  return v != nullptr && std::string(v) == "1";
+}();
+ReadyFiberQueue readyFibers;
+
+void ReadyFiberQueue::push(const FiberArgs &args) {
+  long long key = lptEnabled ? currsizeB[args.fiber] : 0;
+  heap.push(Entry{key, nextSeq++, args});
+}
 // Holds fibers waiting for reduction in max concurrent multiply.
 // The concurrent multiply is meant to simulate a limited number of writeback registers being available.
 // One A fiber has to have one writeback register so the intermediate results of C can be stored somewhere.

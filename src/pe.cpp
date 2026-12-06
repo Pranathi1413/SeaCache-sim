@@ -84,6 +84,19 @@ void peTakeRow(std::any any) {
     peFiberReady(PEArgs{args, pe});
   } else {
     auto beginIter = fibersWaitingToStart.begin();
+    // Hari: LPT, start the waiting row with the most ready work first (ties: lowest row id).
+    // LPT off keeps .begin(), the old behavior
+    if (lptEnabled) {
+      long long bestWork = -1;
+      for (auto it = fibersWaitingToStart.begin(); it != fibersWaitingToStart.end(); ++it) {
+        long long work = 0;
+        for (const auto &f : it->second) work += currsizeB[f.fiber];
+        if (work > bestWork || (work == bestWork && it->first < beginIter->first)) {
+          bestWork = work;
+          beginIter = it;
+        }
+      }
+    }
     auto waitingFibers = beginIter->second;
     if (!waitingFibers.size()) throw std::runtime_error("Invalid waiting fibers size");
     args = waitingFibers[0]; 
@@ -224,6 +237,7 @@ void printPEStats(long long totalCycles) {
   printf("idle split: at tile barrier = %.1f%%, between tiles (old-formula load/store) = %.1f%%, "
          "waiting for data inside tiles = %.1f%%\n",
          barrierShare, outsideShare, idleShare - barrierShare - outsideShare);
+  printf("LPT dispatch = %s\n", lptEnabled ? "on" : "off");
   // pran: stallA/B/C add up the wait of every request, not the time PEs spent waiting,
   // so they're printed as average latency per request instead of a % of PE time
   printf("average latency: A row = %.1f cycles (%lld rows), B fiber = %.1f cycles (%lld fibers), "

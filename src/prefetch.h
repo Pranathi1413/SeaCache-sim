@@ -10,7 +10,28 @@
 extern int currentII;
 extern long long aFetchCount, bFetchCount;
 extern int conccurrentMultiplyCount, maxConcurrentMultiply;
-extern std::queue<FiberArgs> readyFibers;
+// Hari: fibers ready to multiply, waiting for a free PE.
+// LPT off (default): first in, first out, the same order as the old std::queue.
+// LPT on (SEACACHE_LPT=1): longest fiber first (Longest Processing Time), ties in arrival order.
+extern bool lptEnabled;
+class ReadyFiberQueue {
+public:
+  void push(const FiberArgs &args);
+  bool empty() const { return heap.empty(); }
+  const FiberArgs &front() const { return heap.top().args; }
+  void pop() { heap.pop(); }
+private:
+  struct Entry { long long key; long long seq; FiberArgs args; };
+  struct Order {
+    bool operator()(const Entry &a, const Entry &b) const {
+      if (a.key != b.key) return a.key < b.key; // bigger key comes out first
+      return a.seq > b.seq;                     // same key: earlier arrival first
+    }
+  };
+  std::priority_queue<Entry, std::vector<Entry>, Order> heap;
+  long long nextSeq = 0;
+};
+extern ReadyFiberQueue readyFibers;
 extern std::unordered_map<int, std::vector<FiberArgs>> fibersWaitingToStart;
 
 void initPrefetch();

@@ -4,7 +4,7 @@ This is the source code repository of the MICRO'25 paper *SeaCache: Efficient an
 ## Build
 
 ```bash
-g++ -std=c++17 -O3 -march=native src/config.cpp src/data.cpp src/estimation.cpp src/parameters.cpp src/util.cpp src/statistics.cpp src/cache.cpp src/dynamic.cpp src/simulator.cpp src/queue.cpp src/memory.cpp src/pe.cpp src/prefetch.cpp src/main.cpp -o scache
+g++ -std=c++17 -O3 -march=native src/config.cpp src/data.cpp src/estimation.cpp src/parameters.cpp src/util.cpp src/statistics.cpp src/cache.cpp src/dynamic.cpp src/simulator.cpp src/queue.cpp src/memory.cpp src/memory_queue.cpp src/pe.cpp src/prefetch.cpp src/main.cpp -o scache
 ```
 
 ## Workload
@@ -50,7 +50,7 @@ Here is a sample json configuration:
 ```
 - "condensedOP": When set to true, it uses the condensed OP dataflow instead of the default Gustavson's dataflow.
 - "tileDir": Represents the directory containing the tiling selection for each matrix.
-
+- `dramQueuePolicy` defaults to `"fifo"`. Use `"ABC"`, `"ACB"`, `"BAC"`, `"BCA"`, `"CAB"`, or `"CBA"` to order waiting requests from highest to lowest priority.
 ## Code description
 
 The code shares the same base simulator as the previous work, [HYTE](https://github.com/tsinghua-ideal/HYTE-sim ""). However, this work shifts the focus from tile selection to cache optimization, with the pre-defined tiling selection located in the "tileDir" directory. The modifications primarily involve various cache schemes and prefetching techniques.

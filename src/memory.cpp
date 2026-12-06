@@ -1,4 +1,5 @@
 #include "memory.h"
+#include "memory_queue.h"
 #include "headers.h"
 #include "cache.h"
 #include "config.h"
@@ -19,7 +20,7 @@ int maxDramChannelSize = 100; // limit max dram channel size
 long long dramLatency = 100; // our guess, not from the paper
 
 // one queue per channel
-std::vector<std::deque<DRAMRequest>> dramQueue;
+MemoryQueues dramQueue;
 std::vector<bool> channelBusy;
 std::vector<long long> channelBusyCycles;
 
@@ -50,7 +51,7 @@ void channelFree(std::any any);
 void dramArrive(std::any any);
 
 void initMemory() {
-  dramQueue.assign(dramChannels, std::deque<DRAMRequest>());
+  dramQueue.init(dramChannels);
   channelBusy.assign(dramChannels, false);
   channelBusyCycles.assign(dramChannels, 0);
   waitingForSpace.assign(dramChannels, std::deque<SpaceWaiter>());
@@ -98,14 +99,13 @@ void channelServe(std::any any) {
   // they check again and wait again if someone else took the spot.
   // pran: [fix] once the queue is empty, wake all of them. a woken one may not send here after all
   // (e.g. its fiber hit in the cache), and if the queue drains nothing else would wake the rest
-  size_t freeSpots = maxDramChannelSize - dramQueue[ch].size();
-  if (dramQueue[ch].empty()) freeSpots = waitingForSpace[ch].size();
-  while (freeSpots > 0 && !waitingForSpace[ch].empty()) {
+  int freeSpots = maxDramChannelSize - dramQueue[ch].size();
+  bool wakeAll = dramQueue[ch].empty();
+  while (!waitingForSpace[ch].empty() && (wakeAll || freeSpots-- > 0)) {
     SpaceWaiter waiter = waitingForSpace[ch].front();
     waitingForSpace[ch].pop_front();
     *waiter.delay += simTime - waiter.blockedAt;
     schedule(waiter.func, waiter.args);
-    freeSpots--;
   }
 
   // total DRAM bandwidth (words per cycle) is split equally between channels

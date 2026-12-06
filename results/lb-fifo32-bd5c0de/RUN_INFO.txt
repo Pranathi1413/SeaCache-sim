@@ -1,0 +1,6 @@
+commit: bd5c0de
+binary: /tmp/scache_12452607
+config: config/config.json
+settings: {'SEACACHE_MAX_MULT': '32', 'SEACACHE_LPT': '0'}
+matrices: ['Hardesty2', 'TSOPF_FS_b300_c3', 'amazon0601', 'crankseg_2', 'filter3D', 'human_gene2', 'mycielskian14', 'mycielskian16', 'p2p-Gnutella08', 'p2p-Gnutella31', 'pdb1HYS', 'pwtk', 'roadNet-TX', 'ship_001', 'vsp']
+config contents: {"transpose": 0, "cachesize": 2, "memorybandwidth": 68, "PEcnt": 32, "srambank": 32, "dramChannels": 4, "maxDramChannelSize": 100, "dramLatency": 100, "baselinetest": 0, "condensedOP": false, "tileDir": "./tiles/", "outputDir": "./output/"}

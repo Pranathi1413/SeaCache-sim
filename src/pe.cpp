@@ -7,6 +7,7 @@
 #include "statistics.h"
 
 #include <deque>
+#include <algorithm>
 
 struct PE {
   int row;
@@ -30,6 +31,13 @@ bool tileFinishing = false;
 // how many times the adaptive prefetch size was updated
 long long prefetchAdjustments = 0;
 
+// Hari: tile barrier stat. when each PE last finished a fiber, and the total barrier idle:
+// time PEs spent done with their last fiber in a tile, waiting for the slowest PE to finish the tile
+extern long long tileStartTime;
+extern long long eventCalCycle, lastTileEnd; // Hari: time inside tiles, and when the last tile ended
+std::vector<long long> peLastFinish;
+long long barrierIdle = 0;
+
 void initPEs() {
   pes.assign(PEcnt, PE());
   peBusy.assign(PEcnt, 0);
@@ -38,6 +46,8 @@ void initPEs() {
   peIdle.assign(PEcnt, 0);
   peDoneAt.assign(PEcnt, 0);
   peBlockedC.assign(PEcnt, 0);
+  peLastFinish.assign(PEcnt, 0);
+  barrierIdle = 0;
   stallA = stallB = stallC = 0;
   stallACount = stallBCount = stallCCount = 0;
   delayPrefetch = delayBFetch = delayWriteback = delayMultiply = 0;
@@ -133,6 +143,8 @@ void attemptFinish(std::any any) {
     }
     if (!anyMultiplying && !tileFinishing) {
       tileFinishing = true;
+      // Hari: tile barrier. each PE waited from its last finished fiber (or the tile start) until now
+      for (int i = 0; i < PEcnt; i++) barrierIdle += simTime - std::max(peLastFinish[i], tileStartTime);
       schedule(finishCalculate);
     }
   }
@@ -176,6 +188,7 @@ void peRowDone(std::any any) {
 
   // Hari: time this PE was done multiplying but blocked on the C writeback (0 if it wasn't blocked)
   peBlockedC[pe] += simTime - p.waitStart - currsizeB[args.fiberArgs.fiber];
+  peLastFinish[pe] = simTime; // Hari: for the tile barrier stat
   p.multiplying = false;
   p.waitStart = simTime;
   // If at end of tile and no new fibers then go idle and posssibly stop calculation
@@ -205,6 +218,12 @@ void printPEStats(long long totalCycles) {
          "merge (old formula, no PE timing) = %.1f%%, unaccounted = %.1f%%\n",
          busyShare, idleShare, blockedShare, mergeShare,
          100.0 - busyShare - idleShare - blockedShare - mergeShare);
+  double barrierShare = 100.0 * barrierIdle / peTime;
+  // Hari: no PE multiplies outside a tile, so all PE time between tiles (old-formula load/store) is idle
+  double outsideShare = 100.0 * (lastTileEnd - eventCalCycle) / totalCycles;
+  printf("idle split: at tile barrier = %.1f%%, between tiles (old-formula load/store) = %.1f%%, "
+         "waiting for data inside tiles = %.1f%%\n",
+         barrierShare, outsideShare, idleShare - barrierShare - outsideShare);
   // pran: stallA/B/C add up the wait of every request, not the time PEs spent waiting,
   // so they're printed as average latency per request instead of a % of PE time
   printf("average latency: A row = %.1f cycles (%lld rows), B fiber = %.1f cycles (%lld fibers), "

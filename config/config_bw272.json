@@ -1,0 +1,14 @@
+{
+    "transpose": 0,
+    "cachesize": 2,
+    "memorybandwidth": 272,
+    "PEcnt": 32,
+    "srambank": 32,
+    "dramChannels": 4,
+    "maxDramChannelSize": 100,
+    "dramLatency": 100,
+    "baselinetest": 0,
+    "condensedOP": false,
+    "tileDir": "./tiles/",
+    "outputDir": "./output/"
+}

@@ -16,6 +16,7 @@ struct PE {
 std::vector<PE> pes;
 
 std::vector<long long> peBusy, peStallA, peStallB, peIdle, peDoneAt;
+std::vector<long long> peBlockedC; // Hari: done multiplying but blocked on the C writeback
 
 long long stallA = 0, stallB = 0, stallC = 0;
 long long delayPrefetch = 0, delayBFetch = 0, delayWriteback = 0, delayMultiply = 0;
@@ -36,6 +37,7 @@ void initPEs() {
   peStallB.assign(PEcnt, 0);
   peIdle.assign(PEcnt, 0);
   peDoneAt.assign(PEcnt, 0);
+  peBlockedC.assign(PEcnt, 0);
   stallA = stallB = stallC = 0;
   stallACount = stallBCount = stallCCount = 0;
   delayPrefetch = delayBFetch = delayWriteback = delayMultiply = 0;
@@ -172,6 +174,8 @@ void peRowDone(std::any any) {
     }
   }
 
+  // Hari: time this PE was done multiplying but blocked on the C writeback (0 if it wasn't blocked)
+  peBlockedC[pe] += simTime - p.waitStart - currsizeB[args.fiberArgs.fiber];
   p.multiplying = false;
   p.waitStart = simTime;
   // If at end of tile and no new fibers then go idle and posssibly stop calculation
@@ -191,6 +195,16 @@ void printPEStats(long long totalCycles) {
   }
   double peTime = (double)PEcnt * totalCycles;
   printf("PE busy = %.1f%%, idle = %.1f%%\n", 100.0 * busy / peTime, 100.0 * idle / peTime);
+  // Hari: full PE time breakdown. merge still uses the old formula, so PEs have no timing during it
+  long long blockedC = 0;
+  for (int pe = 0; pe < PEcnt; pe++) blockedC += peBlockedC[pe];
+  double busyShare = 100.0 * busy / peTime, idleShare = 100.0 * idle / peTime;
+  double blockedShare = 100.0 * blockedC / peTime;
+  double mergeShare = 100.0 * (totalCycles - simTime) / totalCycles;
+  printf("PE time breakdown: busy = %.1f%%, idle = %.1f%%, blocked on C writeback = %.1f%%, "
+         "merge (old formula, no PE timing) = %.1f%%, unaccounted = %.1f%%\n",
+         busyShare, idleShare, blockedShare, mergeShare,
+         100.0 - busyShare - idleShare - blockedShare - mergeShare);
   // pran: stallA/B/C add up the wait of every request, not the time PEs spent waiting,
   // so they're printed as average latency per request instead of a % of PE time
   printf("average latency: A row = %.1f cycles (%lld rows), B fiber = %.1f cycles (%lld fibers), "

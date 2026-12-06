@@ -13,13 +13,15 @@ int lptMode = [] {
   if (v == nullptr) return 0;
   if (std::string(v) == "1") return 1;
   if (std::string(v) == "2") return 2;
+  if (std::string(v) == "3") return 3; // ablation: LPT for rows only
+  if (std::string(v) == "4") return 4; // ablation: LPT for fibers only
   return 0;
 }();
 ReadyFiberQueue readyFibers;
 
 void ReadyFiberQueue::push(const FiberArgs &args) {
   long long key = 0;
-  if (lptMode == 1) key = currsizeB[args.fiber];  // longest first
+  if (lptMode == 1 || lptMode == 4) key = currsizeB[args.fiber]; // longest first
   if (lptMode == 2) key = -currsizeB[args.fiber]; // shortest first
   heap.push(Entry{key, nextSeq++, args});
 }

@@ -111,13 +111,13 @@ void peTakeRow(std::any any) {
     auto beginIter = fibersWaitingToStart.begin();
     // Hari: LPT starts the waiting row with the most ready work first, SPT the one with the least
     // (ties: lowest row id). FIFO (default) keeps .begin(), the old behavior
-    if (lptMode != 0) {
+    if (lptMode == 1 || lptMode == 2 || lptMode == 3) {
       bool first = true;
       long long bestWork = 0;
       for (auto it = fibersWaitingToStart.begin(); it != fibersWaitingToStart.end(); ++it) {
         long long work = 0;
         for (const auto &f : it->second) work += currsizeB[f.fiber];
-        bool better = (lptMode == 1) ? (work > bestWork) : (work < bestWork);
+        bool better = (lptMode == 2) ? (work < bestWork) : (work > bestWork);
         if (first || better || (work == bestWork && it->first < beginIter->first)) {
           first = false;
           bestWork = work;
@@ -268,7 +268,8 @@ void printPEStats(long long totalCycles) {
          barrierShare, outsideShare, limitShare,
          idleShare - barrierShare - outsideShare - limitShare);
   printf("dispatch order = %s, max concurrent multiply = %d\n",
-         lptMode == 1 ? "LPT" : (lptMode == 2 ? "SPT" : "FIFO"), maxConcurrentMultiply);
+         lptMode == 1 ? "LPT" : lptMode == 2 ? "SPT" : lptMode == 3 ? "LPT rows only" :
+         lptMode == 4 ? "LPT fibers only" : "FIFO", maxConcurrentMultiply);
   // pran: stallA/B/C add up the wait of every request, not the time PEs spent waiting,
   // so they're printed as average latency per request instead of a % of PE time
   printf("average latency: A row = %.1f cycles (%lld rows), B fiber = %.1f cycles (%lld fibers), "

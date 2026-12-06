@@ -13,7 +13,8 @@ extern int conccurrentMultiplyCount, maxConcurrentMultiply;
 // Hari: fibers ready to multiply, waiting for a free PE.
 // LPT off (default): first in, first out, the same order as the old std::queue.
 // LPT on (SEACACHE_LPT=1): longest fiber first (Longest Processing Time), ties in arrival order.
-extern bool lptEnabled;
+// SPT (SEACACHE_LPT=2): shortest fiber first, the opposite order, used as a control.
+extern int lptMode; // 0 = FIFO (default), 1 = LPT, 2 = SPT
 class ReadyFiberQueue {
 public:
   void push(const FiberArgs &args);

@@ -6,15 +6,21 @@
 #include <cstdlib>
 #include <string>
 
-// Hari: LPT switch, read once from the environment. SEACACHE_LPT=1 turns it on
-bool lptEnabled = [] {
+// Hari: dispatch order switch, read once from the environment.
+// SEACACHE_LPT=1: longest first (LPT). SEACACHE_LPT=2: shortest first (SPT, a control). unset: FIFO
+int lptMode = [] {
   const char *v = std::getenv("SEACACHE_LPT");
-  return v != nullptr && std::string(v) == "1";
+  if (v == nullptr) return 0;
+  if (std::string(v) == "1") return 1;
+  if (std::string(v) == "2") return 2;
+  return 0;
 }();
 ReadyFiberQueue readyFibers;
 
 void ReadyFiberQueue::push(const FiberArgs &args) {
-  long long key = lptEnabled ? currsizeB[args.fiber] : 0;
+  long long key = 0;
+  if (lptMode == 1) key = currsizeB[args.fiber];  // longest first
+  if (lptMode == 2) key = -currsizeB[args.fiber]; // shortest first
   heap.push(Entry{key, nextSeq++, args});
 }
 // Holds fibers waiting for reduction in max concurrent multiply.
@@ -23,7 +29,11 @@ void ReadyFiberQueue::push(const FiberArgs &args) {
 std::unordered_map<int, std::vector<FiberArgs>> fibersWaitingToStart;
 int currentII = 0;
 int conccurrentMultiplyCount = 0;
-int maxConcurrentMultiply = 32;
+// Hari: SEACACHE_MAX_MULT overrides the concurrent-multiply limit (writeback registers), default 32
+int maxConcurrentMultiply = [] {
+  const char *v = std::getenv("SEACACHE_MAX_MULT");
+  return v != nullptr ? std::atoi(v) : 32;
+}();
 long long aFetchCount = 0;
 long long bFetchCount = 0;
 

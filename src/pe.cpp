@@ -109,14 +109,17 @@ void peTakeRow(std::any any) {
     peFiberReady(PEArgs{args, pe});
   } else {
     auto beginIter = fibersWaitingToStart.begin();
-    // Hari: LPT, start the waiting row with the most ready work first (ties: lowest row id).
-    // LPT off keeps .begin(), the old behavior
-    if (lptEnabled) {
-      long long bestWork = -1;
+    // Hari: LPT starts the waiting row with the most ready work first, SPT the one with the least
+    // (ties: lowest row id). FIFO (default) keeps .begin(), the old behavior
+    if (lptMode != 0) {
+      bool first = true;
+      long long bestWork = 0;
       for (auto it = fibersWaitingToStart.begin(); it != fibersWaitingToStart.end(); ++it) {
         long long work = 0;
         for (const auto &f : it->second) work += currsizeB[f.fiber];
-        if (work > bestWork || (work == bestWork && it->first < beginIter->first)) {
+        bool better = (lptMode == 1) ? (work > bestWork) : (work < bestWork);
+        if (first || better || (work == bestWork && it->first < beginIter->first)) {
+          first = false;
           bestWork = work;
           beginIter = it;
         }
@@ -264,7 +267,8 @@ void printPEStats(long long totalCycles) {
          "blocked by concurrent-multiply limit = %.1f%%, waiting for data inside tiles = %.1f%%\n",
          barrierShare, outsideShare, limitShare,
          idleShare - barrierShare - outsideShare - limitShare);
-  printf("LPT dispatch = %s\n", lptEnabled ? "on" : "off");
+  printf("dispatch order = %s, max concurrent multiply = %d\n",
+         lptMode == 1 ? "LPT" : (lptMode == 2 ? "SPT" : "FIFO"), maxConcurrentMultiply);
   // pran: stallA/B/C add up the wait of every request, not the time PEs spent waiting,
   // so they're printed as average latency per request instead of a % of PE time
   printf("average latency: A row = %.1f cycles (%lld rows), B fiber = %.1f cycles (%lld fibers), "

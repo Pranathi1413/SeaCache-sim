@@ -1,6 +1,6 @@
 # LB-SeaCache results (commit bd5c0de)
 
-Variants found: fifo32, lpt32, spt32, fifo64, lpt64, fifo32-bw136, lpt32-bw136, fifo32-bw272, lpt32-bw272
+Variants found: fifo32, lpt32, spt32, fifo64, lpt64, fifo32-bw136, lpt32-bw136, fifo32-bw272, lpt32-bw272, rows32, fibers32, rows32-bw136, fibers32-bw136
 Matrices: 15 (IMDB and web-Google excluded)
 
 ## 1. Sanity check: fifo32 vs original Explorer baseline (must match)
@@ -103,3 +103,24 @@ Matrices: 15 (IMDB and web-Google excluded)
 | roadNet-TX | 11.4% | -0.03% | 15.6% | -0.10% | 28.0% | -0.12% |
 | ship_001 | 0.0% | +0.01% | 0.0% | +0.04% | 0.0% | -0.00% |
 | vsp | 1.1% | +0.01% | 0.8% | -0.01% | 0.6% | -0.70% |
+
+## 6. Ablation: which half of LPT gives the gain (cycle change vs same-bandwidth fifo32)
+
+| Matrix | full LPT @68 | rows only @68 | fibers only @68 | full LPT @136 | rows only @136 | fibers only @136 |
+|---|---|---|---|---|---|---|
+| Hardesty2 | -6.19% | -6.28% | -0.04% | -35.87% | -36.41% | +0.53% |
+| TSOPF_FS_b300_c3 | -0.48% | -0.49% | +0.11% | +0.22% | +0.23% | -0.02% |
+| amazon0601 | +0.00% | +0.00% | -0.00% | -0.00% | -0.00% | -0.00% |
+| crankseg_2 | +0.14% | -0.12% | -0.08% | +0.57% | -0.02% | +0.01% |
+| filter3D | -5.70% | -5.12% | +0.26% | -5.70% | -5.31% | -0.11% |
+| human_gene2 | -0.00% | -0.00% | +0.00% | +0.00% | +0.00% | +0.00% |
+| mycielskian14 | -0.03% | -0.03% | +0.05% | +0.03% | +0.03% | +0.10% |
+| mycielskian16 | -0.55% | -0.55% | +0.01% | -0.45% | -0.45% | +0.00% |
+| p2p-Gnutella08 | +0.00% | -0.00% | +0.00% | +0.02% | +0.00% | +0.15% |
+| p2p-Gnutella31 | +0.01% | -0.04% | -0.08% | -0.03% | -0.07% | -0.07% |
+| pdb1HYS | -0.01% | -0.01% | -0.00% | +0.01% | +0.01% | -0.00% |
+| pwtk | -0.03% | -0.02% | +0.00% | +0.02% | -0.09% | -0.03% |
+| roadNet-TX | -0.03% | -0.03% | -0.00% | -0.10% | -0.10% | -0.00% |
+| ship_001 | +0.01% | -0.00% | +0.02% | +0.04% | +0.04% | -0.00% |
+| vsp | +0.01% | +0.02% | -0.02% | -0.01% | +0.04% | -0.00% |
+| **Geomean speedup** | **1.0089x** | **1.0087x** | **0.9999x** | **1.0339x** | **1.0347x** | **0.9996x** |

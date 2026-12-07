@@ -5,6 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 COMMIT = sys.argv[1]
+ABLATION = sys.argv[2] if len(sys.argv) > 2 else None  # commit of the ablation runs, optional
 BASELINE_DIR = ROOT / "results" / "explorer-full-2cbc793"
 BASE_OF = {
     "fifo32": "fifo32", "lpt32": "fifo32", "spt32": "fifo32", "fifo64": "fifo32", "lpt64": "fifo32",
@@ -40,6 +41,16 @@ for v in VARIANTS:
 if "fifo32" not in data:
     sys.exit("fifo32 results not found yet")
 mats = sorted(data["fifo32"])
+ABL_BASE = {"rows32": "fifo32", "fibers32": "fifo32",
+            "rows32-bw136": "fifo32-bw136", "fibers32-bw136": "fifo32-bw136"}
+if ABLATION:
+    for v, b in ABL_BASE.items():
+        d = ROOT / "results" / f"lb-{v}-{ABLATION}"
+        if d.is_dir():
+            runs = {f.stem: parse(f) for f in sorted(d.glob("*.txt")) if f.name != "RUN_INFO.txt"}
+            if all(m in runs for m in mats):
+                data[v] = runs
+                BASE_OF[v] = b
 out = [f"# LB-SeaCache results (commit {COMMIT})", "",
        f"Variants found: {', '.join(data)}", f"Matrices: {len(mats)} (IMDB and web-Google excluded)", ""]
 
@@ -87,6 +98,17 @@ if bws:
     for m in mats:
         cells = [f"{data[f][m]['barrier']}% | {change(l, m):+.2f}%" for _, f, l in bws]
         out.append(f"| {m} | " + " | ".join(cells) + " |")
+
+abl_cols = [("lpt32", "full LPT @68"), ("rows32", "rows only @68"), ("fibers32", "fibers only @68"),
+            ("lpt32-bw136", "full LPT @136"), ("rows32-bw136", "rows only @136"),
+            ("fibers32-bw136", "fibers only @136")]
+abl_cols = [(v, n) for v, n in abl_cols if v in data and BASE_OF[v] in data]
+if ABLATION and len(abl_cols) > 2:
+    out += ["", "## 6. Ablation: which half of LPT gives the gain (cycle change vs same-bandwidth fifo32)", "",
+            "| Matrix | " + " | ".join(n for _, n in abl_cols) + " |", "|---|" + "---|" * len(abl_cols)]
+    for m in mats:
+        out.append(f"| {m} | " + " | ".join(f"{change(v, m):+.2f}%" for v, _ in abl_cols) + " |")
+    out.append("| **Geomean speedup** | " + " | ".join(f"**{geomean_speedup(v):.4f}x**" for v, _ in abl_cols) + " |")
 
 report = "\n".join(out) + "\n"
 (ROOT / "results" / f"LB-SUMMARY-{COMMIT}.md").write_text(report)

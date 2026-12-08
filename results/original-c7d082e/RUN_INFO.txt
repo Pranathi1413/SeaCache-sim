@@ -1,0 +1,7 @@
+commit: 79c3506
+binary: /tmp/scache_orig_12480712
+config: /home/ravireddy.h/SeaCache-original/config/config.json
+settings: {}
+matrices: ['Hardesty2', 'IMDB', 'TSOPF_FS_b300_c3', 'amazon0601', 'crankseg_2', 'filter3D', 'human_gene2', 'mycielskian14', 'mycielskian16', 'p2p-Gnutella08', 'p2p-Gnutella31', 'pdb1HYS', 'pwtk', 'roadNet-TX', 'ship_001', 'vsp']
+config contents: {"transpose": 0, "cachesize": 2, "memorybandwidth": 68, "PEcnt": 32, "srambank": 32, "baselinetest": 0, "condensedOP": false, "tileDir": "./tiles/", "outputDir": "./output/"}
+NOTE: simulator = original SeaCache, commit c7d082e (origin/original_seacache). The commit above is the runner's repo.

@@ -1,0 +1,21 @@
+Matrix A: 12287 x 12287, number of non-zeros = 1847756
+*** ratio of empty 0.104258, ratio of not empty 0.895742
+*** ratio of in cache 0.285959
+** ratio tag access 48 0.216081
+** ratio tag access 16 0.091906
+Matrix B: 12287 x 12287, number of non-zeros = 1847756
+transpose: 0
+I = 12287, K = 12287, J = 12287
+MAC: 275114367   nnzC: 32618273
+
+***************** SeaCache *******************
+nnzB:1847756  K:12287  J/TJ:8  nzlB:18
+total cycle = 41742355
+load cycle = 72440, multiply cycle = 27653535, merge and writeback cycle = 14016380 
+total SRAM cycle = 21815224, total DRAM cycle = 25236629, total PE cycle = 8597322
+DRAM access A during multiply = 533702, DRAM access B during multiply = 10686548, DRAM access C during multiply = 14016380
+DRAM access A during load = 72440, DRAM access B during load = 0, DRAM access C during merge and writeback = 14016380
+total DRAM access A = 606142, total DRAM access B = 10686548, total DRAM access C = 28032760 
+hitrate = 0.874772  
+
+Wall-clock runtime: 0:00:28

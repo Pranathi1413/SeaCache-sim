@@ -4,6 +4,7 @@
 #include "json.hpp"
 #include "simulator.h"
 #include "memory.h"
+#include "memory_queue.h"
 #include <fstream>
 
 using json = nlohmann::json;
@@ -40,6 +41,7 @@ int main(int argc, char *argv[]) {
   sramBank = tmpbank;
   // event timing settings, defaults are used if they're not in the config file
   dramChannels = config.value("dramChannels", 4);
+  dramQueuePolicy = config.value("dramQueuePolicy", "fifo");
   maxDramChannelSize = config.value("maxDramChannelSize", 100);
   dramLatency = config.value("dramLatency", 100);
   ISCACHE = 1;

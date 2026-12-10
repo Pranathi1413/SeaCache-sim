@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <deque>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include <stdexcept>
 
@@ -43,12 +44,30 @@ long long hits, misses, merged;
 // words and requests that went through DRAM, per type (A rows, B fibers, C rows)
 double dramWords[3];
 long long dramRequests[3];
+int numWaitingOnDram = 0;
+long long timeSpentWaitingOnDRAM = 0;
+long long dramWaitStart;
+std::vector<std::pair<long long, long long>> dramWaitIntervals;
+std::unordered_set<int> waitingForAdmission[3];
 // how many times a request had to wait for space in a full channel queue
 long long spaceWaits;
 
 void channelServe(std::any any);
 void channelFree(std::any any);
 void dramArrive(std::any any);
+
+void incrementNumWaitingOnDram() {
+  if (numWaitingOnDram == 0) dramWaitStart = simTime;
+  ++numWaitingOnDram;
+}
+
+void decrementNumWaitingOnDram(int count = 1) {
+  numWaitingOnDram -= count;
+  if (numWaitingOnDram == 0 && simTime > dramWaitStart) {
+    dramWaitIntervals.emplace_back(dramWaitStart, simTime);
+    timeSpentWaitingOnDRAM += simTime - dramWaitStart;
+  }
+}
 
 void initMemory() {
   dramQueue.init(dramChannels);
@@ -61,8 +80,12 @@ void initMemory() {
   for (int t = 0; t < 3; t++) {
     dramWords[t] = 0;
     dramRequests[t] = 0;
+    waitingForAdmission[t].clear();
   }
   spaceWaits = 0;
+  if (numWaitingOnDram > 0) decrementNumWaitingOnDram(numWaitingOnDram);
+  dramWaitIntervals.clear();
+  timeSpentWaitingOnDRAM = 0;
 }
 
 bool canSendToDRAM(int id) {
@@ -72,9 +95,10 @@ bool canSendToDRAM(int id) {
 
 // pran: [fix] the channel queue for id is full. func runs again as soon as the channel takes a request
 // out of its queue, instead of retrying every 10 cycles (that added up to 10 made-up cycles each time)
-void waitForDRAMSpace(int id, void (*func)(std::any), std::any args, long long &delay) {
+void waitForDRAMSpace(RequestType type, int id, void (*func)(std::any), std::any args, long long &delay) {
   int ch = id % dramChannels;
   waitingForSpace[ch].push_back({func, args, simTime, &delay});
+  if (waitingForAdmission[type].insert(id).second) incrementNumWaitingOnDram();
   spaceWaits++;
 }
 
@@ -83,6 +107,7 @@ void sendToDRAM(std::any any) {
   int ch = req.id % dramChannels;
   if (dramQueue[ch].size() >= maxDramChannelSize) throw std::runtime_error("DRAM channel capacity exceeded");
   dramQueue[ch].push_back(req);
+  if (waitingForAdmission[req.type].erase(req.id) == 0) incrementNumWaitingOnDram();
   schedule(channelServe, ch);
 }
 
@@ -94,6 +119,7 @@ void channelServe(std::any any) {
   }
   DRAMRequest req = dramQueue[ch].front();
   dramQueue[ch].pop_front();
+  decrementNumWaitingOnDram();
 
   // a spot in the queue just freed up: wake as many waiting as there are free spots.
   // they check again and wait again if someone else took the spot.
@@ -148,7 +174,7 @@ int getSramBank(FiberArgs args) {
 void submitFiberMiss(std::any any) {
   FiberArgs args = std::any_cast<FiberArgs>(any);
   if (!canSendToDRAM(args.fiber)) {
-    waitForDRAMSpace(args.fiber, submitFiberMiss, args, delayBFetch);
+    waitForDRAMSpace(B_FIBER, args.fiber, submitFiberMiss, args, delayBFetch);
     return;
   }
 
@@ -220,4 +246,6 @@ void printMemoryStats(long long totalCycles) {
   printf("DRAM access in event timing: A = %.0f, B = %.0f, C = %.0f\n", dramWords[A_ROW] / HBMbandwidth,
          dramWords[B_FIBER] / HBMbandwidth, dramWords[C_ROW] / HBMbandwidth);
   printf("times a request waited for space in a full DRAM queue = %lld\n", spaceWaits);
+  printf("timeSpentWaitingOnDRAM = %lld cycles (%.2f%% of total)\n",
+         timeSpentWaitingOnDRAM, totalCycles ? 100.0 * timeSpentWaitingOnDRAM / totalCycles : 0.0);
 }

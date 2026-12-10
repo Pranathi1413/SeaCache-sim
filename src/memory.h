@@ -2,9 +2,14 @@
 #define MEMORY_H
 
 #include <any>
+#include <utility>
+#include <vector>
 
 extern int dramChannels, maxDramChannelSize;
 extern long long dramLatency;
+extern int numWaitingOnDram;
+extern long long timeSpentWaitingOnDRAM;
+extern std::vector<std::pair<long long, long long>> dramWaitIntervals;
 
 enum RequestType { A_ROW, B_FIBER, C_ROW };
 
@@ -22,7 +27,7 @@ void initMemory();
 void sendToDRAM(std::any any);   // a DRAMRequest
 void requestFiber(std::any any); // a FiberArgs (pe.h)
 bool canSendToDRAM(int id);
-void waitForDRAMSpace(int id, void (*func)(std::any), std::any args, long long &delay);
+void waitForDRAMSpace(RequestType type, int id, void (*func)(std::any), std::any args, long long &delay);
 
 // what the cache says about one fiber (in simulator.cpp)
 struct FiberAccess {

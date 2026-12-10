@@ -14,18 +14,23 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
-QUICK_MATRICES = {
-    "Hardesty2",
-    "TSOPF_FS_b300_c3",
-    "crankseg_2",
-    "filter3D",
-    "human_gene2",
+QUICK_MATRICES = (
     "p2p-Gnutella08",
     "p2p-Gnutella31",
+    "filter3D",
     "pdb1HYS",
-    "pwtk",
+    "mycielskian14",
     "ship_001",
-}
+    "vsp",
+    "pwtk",
+    "crankseg_2",
+    "TSOPF_FS_b300_c3",
+    "Hardesty2",
+    "amazon0601",
+    "human_gene2",
+    "roadNet-TX",
+    "mycielskian16",
+)
 
 
 def run_matrix(matrix, config, destination):
@@ -62,6 +67,9 @@ def main():
     parser.add_argument("folder", help="new folder name under results/")
     parser.add_argument("--quick-matrices-only", action="store_true",
                         help="only run the fixed suite of quick matrices")
+    parser.add_argument("--dram-queue-policy", help="override dramQueuePolicy for this run")
+    parser.add_argument("--resume", action="store_true",
+                        help="continue a run with the same settings, skipping completed reports")
     parser.add_argument("-j", "--jobs", type=int, default=min(4, os.cpu_count() or 1),
                         help="maximum number of parallel runs (default: %(default)s)")
     args = parser.parse_args()
@@ -74,11 +82,24 @@ def main():
     destination = ROOT / "results" / args.folder
     try:
         if args.quick_matrices_only:
-            matrices = [matrix for matrix in matrices if matrix.stem in QUICK_MATRICES]
+            matrices = [ROOT / "data" / (name + ".mtx") for name in QUICK_MATRICES]
         if not os.access(ROOT / "scache", os.X_OK):
             parser.error("build the scache executable first")
         config = json.loads((ROOT / "config/config.json").read_text())
-        destination.mkdir(parents=True, exist_ok=False)
+        if args.dram_queue_policy is not None:
+            config["dramQueuePolicy"] = args.dram_queue_policy
+        destination.mkdir(parents=True, exist_ok=args.resume)
+        if args.resume:
+            pending = []
+            for matrix in matrices:
+                report = destination / (matrix.stem + ".txt")
+                if report.exists():
+                    text = report.read_text()
+                    if "event total cycle = " in text and text.rstrip().splitlines()[-1].startswith("Wall-clock runtime:"):
+                        continue
+                    parser.error(f"incomplete report in {destination}: {report.name}")
+                pending.append(matrix)
+            matrices = pending
     except FileExistsError:
         parser.error(f"results folder already exists: {destination}")
     except (OSError, ValueError) as error:

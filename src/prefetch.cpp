@@ -51,7 +51,7 @@ void prefetchA(std::any any) {
         // channel queue is full: run again when it has space
         if (!canSendToDRAM(prefetchRowNow)) {
             prefetchPending = true;
-            waitForDRAMSpace(prefetchRowNow, prefetchA, {}, delayPrefetch);
+            waitForDRAMSpace(A_ROW, prefetchRowNow, prefetchA, {}, delayPrefetch);
             break;
         }
 

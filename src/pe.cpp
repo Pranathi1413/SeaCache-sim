@@ -167,7 +167,7 @@ void peRowDone(std::any any) {
     }
     else {
       // channel queue is full: finish the row when it has space
-      waitForDRAMSpace(args.fiberArgs.row, peRowDone, args, delayWriteback);
+      waitForDRAMSpace(C_ROW, args.fiberArgs.row, peRowDone, args, delayWriteback);
       return;
     }
   }

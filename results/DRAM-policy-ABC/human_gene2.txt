@@ -32,5 +32,6 @@ B fibers: 143536851 hits, 1026546 misses, 52699 waited for a miss already on its
 DRAM words: A = 433848288 (3671040 rows), B = 159814732 (1026546 fibers), C = 950231366 (660186 rows)
 DRAM access in event timing: A = 42534146, B = 15668111, C = 93159938
 times a request waited for space in a full DRAM queue = 131
+timeSpentWaitingOnDRAM = 105331874 cycles (11.17% of total)
 
-Wall-clock runtime: 0:05:28
+Wall-clock runtime: 0:11:08

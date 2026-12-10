@@ -1,0 +1,6 @@
+commit: c6c9d7f
+binary: /tmp/scache_12550679
+config: config/config_bw136.json
+settings: {'SEACACHE_RESERVE': '8', 'SEACACHE_MAX_MULT': '32', 'SEACACHE_LPT': '5'}
+matrices: ['Hardesty2', 'TSOPF_FS_b300_c3', 'crankseg_2', 'filter3D', 'human_gene2', 'p2p-Gnutella08', 'p2p-Gnutella31', 'pdb1HYS', 'pwtk', 'ship_001']
+config contents: {"transpose": 0, "cachesize": 2, "memorybandwidth": 136, "PEcnt": 32, "srambank": 32, "dramChannels": 4, "maxDramChannelSize": 100, "dramLatency": 100, "baselinetest": 0, "condensedOP": false, "tileDir": "./tiles/", "outputDir": "./output/"}

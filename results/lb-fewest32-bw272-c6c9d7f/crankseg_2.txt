@@ -1,0 +1,39 @@
+Matrix A: 63838 x 63838, number of non-zeros = 7106348
+*** ratio of empty 0.052935, ratio of not empty 0.947065
+*** ratio of in cache 0.408384
+** ratio tag access 48 0.263455
+** ratio tag access 16 0.118595
+Matrix B: 63838 x 63838, number of non-zeros = 7106348
+transpose: 0
+I = 63838, K = 63838, J = 63838
+MAC: 634137125   nnzC: 31101838
+
+***************** SeaCache *******************
+nnzB:7106348  K:63838  J/TJ:1  nzlB:111
+total cycle = 41552344
+load cycle = 746, multiply cycle = 41551598, merge and writeback cycle = 0 
+total SRAM cycle = 41551598, total DRAM cycle = 10624985, total PE cycle = 19816785
+DRAM access A during multiply = 521007, DRAM access B during multiply = 7818019, DRAM access C during multiply = 2285959
+DRAM access A during load = 740, DRAM access B during load = 0, DRAM access C during merge and writeback = 0
+total DRAM access A = 521747, total DRAM access B = 7818019, total DRAM access C = 2285959 
+hitrate = 0.842304  
+
+***** event timing *****
+event total cycle = 46903674
+event load cycle = 746 (old formula), event multiply cycle = 46902618 (1 tiles), waiting for last DRAM writes = 310, merge = 0 (old formula)
+prefetch size at end = 1843 words (adjusted 496 times)
+PE busy = 42.2%, idle = 57.7%
+PE time breakdown: busy = 42.2%, idle = 57.7%, blocked on C writeback = 0.0%, merge (old formula, no PE timing) = 0.0%, unaccounted = 0.0%
+idle split: at tile barrier = 0.1%, between tiles (old-formula load/store) = 0.0%, blocked by concurrent-multiply limit = 0.4%, waiting for data inside tiles = 57.2%
+dispatch order = fewest missing, max concurrent multiply = 32
+average latency: A row = 178.5 cycles (63837 rows), B fiber = 1548.0 cycles (7106237 fibers), C write = 246.6 cycles (63837 rows)
+StallA = 11396074, StallB = 11000379315, StallC = 15739109
+delayPrefetch = 0, delayBFetch = 0, delayWriteback = 0, delayMultiply = 57793118
+Per PE Busy: pe0Busy: 92.4%  pe1Busy: 90.9%  pe2Busy: 89.3%  pe3Busy: 87.5%  pe4Busy: 85.3%  pe5Busy: 82.9%  pe6Busy: 80.2%  pe7Busy: 77.1%  pe8Busy: 73.7%  pe9Busy: 70.1%  pe10Busy: 66.1%  pe11Busy: 61.9%  pe12Busy: 57.3%  pe13Busy: 52.5%  pe14Busy: 47.6%  pe15Busy: 42.6%  pe16Busy: 37.5%  pe17Busy: 32.7%  pe18Busy: 27.9%  pe19Busy: 23.5%  pe20Busy: 19.3%  pe21Busy: 15.4%  pe22Busy: 11.9%  pe23Busy: 8.9%  pe24Busy: 6.4%  pe25Busy: 4.4%  pe26Busy: 2.9%  pe27Busy: 1.8%  pe28Busy: 1.0%  pe29Busy: 0.6%  pe30Busy: 0.3%  pe31Busy: 0.2% 
+DRAM channel busy: ch0 = 22.8% ch1 = 22.9% ch2 = 22.8% ch3 = 23.1%
+B fibers: 5421692 hits, 1631383 misses, 53162 waited for a miss already on its way
+DRAM words: A = 21318711 (63838 rows), B = 318017936 (1631383 fibers), C = 93267132 (63837 rows)
+DRAM access in event timing: A = 522517, B = 7794557, C = 2285959
+times a request waited for space in a full DRAM queue = 0
+
+Wall-clock runtime: 0:01:17

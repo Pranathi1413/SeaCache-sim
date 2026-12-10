@@ -28,3 +28,10 @@ With no switches set, results are identical to the baseline (checked on all 15 m
 - **Ablation**: rows only gives the full gain (geomean 1.0087x at 1x, 1.0347x at 2x). Fibers only gives none (0.9999x, 0.9996x). The gain comes from choosing which waiting row starts when a writeback slot frees, not from per-PE load balancing
 
 Full tables: `results/LB-SUMMARY-bd5c0de.md`
+
+## Follow-up: better row admission (commit c6c9d7f)
+- `SEACACHE_LPT=5`: when a writeback slot frees, start the waiting row with the fewest fibers still missing (ties: most ready work)
+- `SEACACHE_LPT=6`: mode 5 plus the last `SEACACHE_RESERVE` slots (default 8) only go to rows whose fibers have all arrived
+- Quick matrices, geomean speedup over FIFO at 1x / 2x / 4x bandwidth: LPT 1.0127 / 1.0507 / 1.0570, mode 5 1.0155 / 1.0612 / 1.0775, mode 6 1.0153 / 1.0616 / 1.0859
+- Hardesty2 with mode 6: 1.07x / 1.63x / 1.79x (LPT: 1.07x / 1.56x / 1.64x). filter3D at 4x: -17.8% (LPT: -5.2%)
+- Results: `results/lb-fewest32*-c6c9d7f`, `results/lb-reserve32*-c6c9d7f`

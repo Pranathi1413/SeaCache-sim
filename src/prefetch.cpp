@@ -15,6 +15,8 @@ int lptMode = [] {
   if (std::string(v) == "2") return 2;
   if (std::string(v) == "3") return 3; // ablation: LPT for rows only
   if (std::string(v) == "4") return 4; // ablation: LPT for fibers only
+  if (std::string(v) == "5") return 5; // rows: fewest missing fibers first
+  if (std::string(v) == "6") return 6; // mode 5 plus slots reserved for fully arrived rows
   return 0;
 }();
 ReadyFiberQueue readyFibers;
@@ -36,6 +38,19 @@ int maxConcurrentMultiply = [] {
   const char *v = std::getenv("SEACACHE_MAX_MULT");
   return v != nullptr ? std::atoi(v) : 32;
 }();
+// Hari: mode 6, the last SEACACHE_RESERVE writeback slots (default 8) only go to rows whose fibers have all arrived
+int slotReserve = [] {
+  const char *v = std::getenv("SEACACHE_RESERVE");
+  return v != nullptr ? std::atoi(v) : 8;
+}();
+// can a row that has not started take a writeback slot now? arrived = how many of its fibers are here.
+// modes other than 6: only when a slot is free, the old rule
+bool canAdmitRow(const FiberArgs &a, long long arrived) {
+  if (conccurrentMultiplyCount >= maxConcurrentMultiply) return false;
+  if (lptMode != 6) return true;
+  bool complete = arrived >= *a.completedFiberCount;
+  return complete || conccurrentMultiplyCount < maxConcurrentMultiply - slotReserve;
+}
 long long aFetchCount = 0;
 long long bFetchCount = 0;
 
@@ -140,7 +155,10 @@ void fiberBReady(std::any any) {
     bool found = false;
     for (int pe = 0; pe < PEcnt; pe++) {
         // Find PE ready to execute multiply
-        if (peReady(pe) && (maxConcurrentMultiply > conccurrentMultiplyCount || *args.hasIncrementedConcurrentCount)) {
+        long long arrived = 1;
+        auto w = fibersWaitingToStart.find(args.row);
+        if (w != fibersWaitingToStart.end()) arrived += (long long)w->second.size();
+        if (peReady(pe) && (*args.hasIncrementedConcurrentCount || canAdmitRow(args, arrived))) {
             if (!*args.hasIncrementedConcurrentCount) {
                 conccurrentMultiplyCount++;
                 *args.hasIncrementedConcurrentCount = true;

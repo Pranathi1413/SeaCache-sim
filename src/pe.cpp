@@ -125,6 +125,33 @@ void peTakeRow(std::any any) {
         }
       }
     }
+    // Hari: mode 5, start the waiting row with the fewest fibers still missing (it can finish and free
+    // its writeback slot soonest); ties: most ready work, then lowest row id. A row not started yet has
+    // multiplied nothing, so *completedFiberCount is still its total fiber count
+    if (lptMode == 5 || lptMode == 6) {
+      bool first = true;
+      long long bestMissing = 0, bestWork = 0;
+      for (auto it = fibersWaitingToStart.begin(); it != fibersWaitingToStart.end(); ++it) {
+        long long missing = *it->second[0].completedFiberCount - (long long)it->second.size();
+        long long work = 0;
+        for (const auto &f : it->second) work += currsizeB[f.fiber];
+        bool better = missing < bestMissing || (missing == bestMissing && work > bestWork) ||
+                      (missing == bestMissing && work == bestWork && it->first < beginIter->first);
+        if (first || better) {
+          first = false;
+          bestMissing = missing;
+          bestWork = work;
+          beginIter = it;
+        }
+      }
+    }
+    // Hari: mode 6, the most complete waiting row may still not be allowed a reserved slot: go idle
+    if (lptMode == 6 && !canAdmitRow(beginIter->second[0], (long long)beginIter->second.size())) {
+      pes[pe].multiplying = false;
+      peStartWaiting(pe);
+      attemptFinish(-1);
+      return;
+    }
     auto waitingFibers = beginIter->second;
     if (!waitingFibers.size()) throw std::runtime_error("Invalid waiting fibers size");
     args = waitingFibers[0]; 
@@ -269,7 +296,7 @@ void printPEStats(long long totalCycles) {
          idleShare - barrierShare - outsideShare - limitShare);
   printf("dispatch order = %s, max concurrent multiply = %d\n",
          lptMode == 1 ? "LPT" : lptMode == 2 ? "SPT" : lptMode == 3 ? "LPT rows only" :
-         lptMode == 4 ? "LPT fibers only" : "FIFO", maxConcurrentMultiply);
+         lptMode == 4 ? "LPT fibers only" : lptMode == 5 ? "fewest missing" : lptMode == 6 ? "fewest missing + reserve" : "FIFO", maxConcurrentMultiply);
   // pran: stallA/B/C add up the wait of every request, not the time PEs spent waiting,
   // so they're printed as average latency per request instead of a % of PE time
   printf("average latency: A row = %.1f cycles (%lld rows), B fiber = %.1f cycles (%lld fibers), "

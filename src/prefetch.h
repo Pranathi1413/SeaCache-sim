@@ -10,6 +10,7 @@
 extern int currentII;
 extern long long aFetchCount, bFetchCount;
 extern int conccurrentMultiplyCount, maxConcurrentMultiply;
+bool canAdmitRow(const FiberArgs &a, long long arrived);
 // Hari: fibers ready to multiply, waiting for a free PE.
 // LPT off (default): first in, first out, the same order as the old std::queue.
 // LPT on (SEACACHE_LPT=1): longest fiber first (Longest Processing Time), ties in arrival order.
